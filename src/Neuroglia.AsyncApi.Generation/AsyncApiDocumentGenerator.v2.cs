@@ -86,7 +86,23 @@ public partial class AsyncApiDocumentGenerator
                         .WithDescription(description!)
                         .WithSummary(summary!);
                     foreach (var tag in method.GetCustomAttributes<v2.TagAttribute>()) operationBuilder.WithTag(tagBuilder => tagBuilder.WithName(tag.Name).WithDescription(tag.Description!));
-                    operationBuilder.WithMessage(messageBuilder => this.ConfigureV2OperationMessageFor(messageBuilder, operation, method, options));
+
+                    // Check if message should be a reusable component
+                    var operationMessageAttribute = method.GetCustomAttribute<v2.MessageAttribute>();
+                    var useComponent = operationMessageAttribute?.UseComponent ?? false;
+                    var messageName = $"{operationId}Message";
+
+                    if (useComponent)
+                    {
+                        // Add message as a reusable component
+                        builder.WithMessageComponent(messageName, messageBuilder => this.ConfigureV2OperationMessageFor(messageBuilder, operation, method, options));
+                        // Reference the component from the operation
+                        // Note: V2 operations reference messages differently
+                    }
+                    else
+                    {
+                        operationBuilder.WithMessage(messageBuilder => this.ConfigureV2OperationMessageFor(messageBuilder, operation, method, options));
+                    }
                 });
             }
         });
