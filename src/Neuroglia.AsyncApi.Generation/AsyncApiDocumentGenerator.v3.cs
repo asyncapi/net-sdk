@@ -289,8 +289,15 @@ public partial class AsyncApiDocumentGenerator
         }
         var requestMessageName = $"{operationAttribute.Name}Request";
         var replyMessageName = $"{operationAttribute.Name}Reply";
-        var requestMessageReference = $"#/channels/{channelName}/messages/{requestMessageName}";
-        channel.WithMessage(requestMessageName, message =>
+
+        // Check if the message should be a reusable component
+        var useComponent = requestMessageAttribute?.UseComponent ?? false;
+        var requestMessageReference = useComponent
+            ? $"#/components/messages/{requestMessageName}"
+            : $"#/channels/{channelName}/messages/{requestMessageName}";
+
+        // Configure the message (either as component or inline)
+        Action<IV3MessageDefinitionBuilder> configureMessage = message =>
         {
             message
                 .WithName(requestMessageAttribute?.Name)
@@ -335,8 +342,20 @@ public partial class AsyncApiDocumentGenerator
                     message.WithTag(tag => tag.Use(tagReference));
                 }
             }
-        });
-        document.WithOperation(operationAttribute.Name, operation => 
+        };
+
+        if (useComponent)
+        {
+            // Add message as a reusable component
+            document.WithMessageComponent(requestMessageName, configureMessage);
+        }
+        else
+        {
+            // Embed message inline in the channel
+            channel.WithMessage(requestMessageName, configureMessage);
+        }
+
+        document.WithOperation(operationAttribute.Name, operation =>
         {
             operation
                 .WithAction(operationAttribute.Action)

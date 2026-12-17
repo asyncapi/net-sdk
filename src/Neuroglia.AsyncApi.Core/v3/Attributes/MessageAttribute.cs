@@ -71,4 +71,11 @@ public class MessageAttribute
     /// </summary>
     public string[]? Tags { get; set; }
 
+    /// <summary>
+    /// Gets/sets a value indicating whether the message should be defined as a reusable component in the components/messages section and referenced from the channel, rather than embedded inline in the channel.
+    /// When true, the message will be added to components/messages and referenced by key from the channel.
+    /// When false (default), the message is embedded directly in the channel's messages section.
+    /// </summary>
+    public bool UseComponent { get; set; }
+
 }
