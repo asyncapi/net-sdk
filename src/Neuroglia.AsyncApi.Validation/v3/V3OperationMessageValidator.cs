@@ -46,7 +46,14 @@ public class V3OperationMessageValidator
         {
             var channelName = channelMessage.Key.Reference.Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Last();
             var channel = Document.DereferenceChannel(channelMessage.Key.Reference);
-            return Document.DereferenceChannelMessage(channelName, channel, channelMessage.Value.Reference) != null;
+            var messageReference = channelMessage.Value.Reference;
+            if (messageReference.StartsWith("#/components/messages/"))
+            {
+                // The operation references a component message directly: it is valid as long as the channel declares a message that references that same component
+                if (channel.Messages == null || !channel.Messages.Values.Any(m => m != null && m.IsReference && m.Reference == messageReference)) return false;
+                return Document.DereferenceMessage(messageReference) != null;
+            }
+            return Document.DereferenceChannelMessage(channelName, channel, messageReference) != null;
         }
         catch
         {
