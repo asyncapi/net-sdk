@@ -45,8 +45,16 @@ public abstract class V3ReferenceableComponentValidator<TComponent>
     {
         if (this.Document == null) return true;
         if (string.IsNullOrWhiteSpace(reference)) return false;
-        var component = this.Document.Dereference(reference);
-        return component != null && component is TComponent;
+        try
+        {
+            var component = this.Document.Dereference(reference);
+            return component != null && component is TComponent;
+        }
+        catch
+        {
+            // A reference to a missing component, or a malformed reference, must produce a validation error instead of crashing the validator
+            return false;
+        }
     }
 
 }
