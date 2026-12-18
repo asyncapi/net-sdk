@@ -44,6 +44,35 @@ public class V3AsyncApiDocumentValidationTests
         validationResult.IsValid.Should().BeTrue();
     }
 
+    [Fact]
+    public void Validate_Operation_Referencing_Component_Message_Declared_By_Channel_Should_Work()
+    {
+        //arrange
+        var document = AsyncApiDocumentFactory.CreateV3();
+        document.Operations["fake-operation"].Messages = [new() { Reference = "#/components/messages/lightMeasured" }];
+
+        //act
+        var validationResult = Validator.Validate(document);
+
+        //assert
+        validationResult.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Validate_Operation_Referencing_Component_Message_Not_Declared_By_Channel_Should_Fail()
+    {
+        //arrange
+        var document = AsyncApiDocumentFactory.CreateV3();
+        document.Components!.Messages!["otherMessage"] = new() { Name = "OtherMessage" };
+        document.Operations["fake-operation"].Messages = [new() { Reference = "#/components/messages/otherMessage" }];
+
+        //act
+        var validationResult = Validator.Validate(document);
+
+        //assert
+        validationResult.IsValid.Should().BeFalse();
+    }
+
     void IDisposable.Dispose()
     {
         this.ServiceProvider.Dispose();
